@@ -6,7 +6,7 @@ const letters = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 
 const many = (n, one, few, lot) => { const d = n % 10, h = n % 100; return n + ' ' + (d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : lot); };
 const keep = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('winktest-' + k)) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('winktest-' + k, JSON.stringify(v)); } catch (e) { } }, drop(k) { try { localStorage.removeItem('winktest-' + k); } catch (e) { } } };
 
-// ------------------------------------------------------------ the tasks: from the «Досліди» table by the link, or these ones when there is no table in the link
+// ------------------------------------------------------------ the tasks: from the «Досліди» table by the link, or these ones for a look without saving
 const HERE = {
   id: 'wink-start', name: 'Wink', title: 'Тест зручності кабінету агенції', askName: true, final: 'Що ще сподобалося або заважало?',
   intro: 'Wink веде проєкти, задачі й виплати невеликої агенції. Уявіть, що ви її директор. Перевіряємо сайт, а не вас, тому неправильних дій немає.',
@@ -18,7 +18,10 @@ const HERE = {
   ]
 };
 const own = new URLSearchParams(location.search), saved = (() => { try { return new URL(TEST_LINK).searchParams; } catch (e) { return new URLSearchParams(); } })();
-const params = own.has('s') ? own : saved.has('s') ? saved : own, script = /^[\w-]{20,}$/.test(params.get('s') || '') ? `https://script.google.com/macros/s/${params.get('s')}/exec` : '';
+// the address of the table: from the link, from config.js, or from «Досліди» opened in the same browser on the same site
+const params = own.has('s') ? own : saved.has('s') ? saved : own;
+const near = (() => { try { return (JSON.parse(localStorage.getItem('doslidy-conn')).url.match(/^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/([\w-]+)\/exec$/) || [])[1] || ''; } catch (e) { return ''; } })();
+const table = params.get('s') || near, script = /^[\w-]{20,}$/.test(table) ? `https://script.google.com/macros/s/${table}/exec` : '';
 async function ask(q) {
   // plain text, so that the browser sends the request to Google straight away
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 40000);

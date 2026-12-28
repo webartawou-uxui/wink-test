@@ -6,12 +6,12 @@ const DONE = { yes: 'Вийшло', part: 'Частково', no: 'Не вийш
 const mood = x => x.ease > 3 && x.done === 'yes' ? 'good' : 'bad';
 const asks = i => i.asks === undefined ? /знайд|напиш|скільки|\?\s*$/i.test(i.title) : i.asks;
 // a new number lets everyone take the test again from the start
-const ROUND = 1, slot = (what, id) => what + ROUND + '-' + id, trial = own.has('try');
+const ROUND = 2, slot = (what, id) => what + ROUND + '-' + id, trial = own.has('try');
 const fresh = () => ({ uid: 'u' + letters(16), step: -1, part: 0, who: '', final: '', items: {} });
 let T = null, A = null, state = '', from = 0;
 const item = () => T.items[A.step], doing = () => !!item() && item().kind === 'task' && !A.part;
 const cell = () => A.items[item().id] = A.items[item().id] || { text: '', note: '', done: '', ease: 0, sec: 0, pick: [], tags: [], way: [] };
-const keepIt = () => { if (!trial) keep.set(slot('draft', T.id), A); };
+const keepIt = () => { if (!trial && state !== 'sent') keep.set(slot('draft', T.id), A); };
 // the clock and the path run only while the person works in Wink
 const stamp = () => { if (from && doing()) cell().sec += (Date.now() - from) / 1000; from = 0; };
 const tick = () => { from = doing() ? Date.now() : 0; };
@@ -32,7 +32,9 @@ async function open() {
     if (r.error === 'none') return box('Такого тесту немає', 'Перевірте посилання або попросіть надіслати його ще раз.');
     if (r.error || !r.test) return box('Не вдалося відкрити тест', 'Перевірте інтернет і спробуйте ще раз.', `<div>${btn('primary big', 'Спробувати ще раз', 'reload')}</div>`);
     T = r.test;
-  } else T = HERE;
+  } else if (trial) T = HERE;
+  // better to stop here than to lose the answers at the end
+  else return box('Посилання неповне', 'Попросіть надіслати його ще раз, і тест відкриється.');
   A = trial ? fresh() : keep.get(slot('draft', T.id), null) || fresh();
   if (!trial && keep.get(slot('sent', T.id), false)) state = 'sent';
   document.title = T.name + ' · тест'; draw(); tick();
@@ -46,14 +48,14 @@ const radio = (cls, l, on, act) => l.map(([v, n, ic]) => `<button class="${cls}"
 function draw() {
   const n = T.items.length, i = item(), tasks = T.items.filter(x => x.kind === 'task').length, root = $('#test'), panel = $('#panel');
   root.className = state === 'sent' || A.step < 0 ? 'alone' : doing() ? 'doing' : 'telling'; stage();
-  if (state === 'sent') return (put(1), panel.innerHTML = `<div class="sheet"><span class="ok big">${icon('check-circle', 1)}</span><div class="col g12"><h1 class="h0">${trial ? 'Так виглядає кінець тесту' : script ? 'Дякуємо, відповіді надіслано' : 'Дякуємо, це все'}</h1><p class="lead t2">${trial ? 'Це був перегляд, тому відповіді не збережено.' : script ? 'Вони допоможуть зробити сайт зручнішим. Сторінку можна закрити.' : 'Скопіюйте відповіді й надішліть тому, хто дав вам посилання.'}</p></div>${script || trial ? '' : `<div>${btn('primary big', 'Скопіювати відповіді', 'copy', '', 'copy')}</div>`}</div>`);
+  if (state === 'sent') return (put(1), panel.innerHTML = `<div class="sheet"><span class="ok big">${icon('check-circle', 1)}</span><div class="col g12"><h1 class="h0">${trial ? 'Так виглядає кінець тесту' : 'Дякуємо, відповіді надіслано'}</h1><p class="lead t2">${trial ? 'Це був перегляд, тому відповіді не збережено.' : 'Вони допоможуть зробити сайт зручнішим. Сторінку можна закрити.'}</p></div></div>`);
   if (A.step < 0) return panel.innerHTML = `<div class="sheet"><div class="col g12"><h1 class="h0">${esc(T.title)}</h1><p class="lead t2 text">${esc(T.intro)}</p></div>
     <div class="col g12"><div>${btn('primary big', 'Почати', 'start')}</div><p class="t2 small">${tasks === n ? many(n, 'завдання', 'завдання', 'завдань') : many(n, 'крок', 'кроки', 'кроків')}, приблизно ${many(Math.max(2, Math.round(tasks * 1.5 + (n - tasks) / 2)), 'хвилина', 'хвилини', 'хвилин')}. Зберігаємо відповіді, час, тип пристрою і які екрани ви відкривали</p></div></div>`;
   const steps = `<div class="way" role="img" aria-label="Крок ${A.step + 1} з ${n + 1}">${Array.from({ length: n + 1 }, (_, k) => `<i class="${k <= A.step ? 'on' : ''}"></i>`).join('')}</div>`;
   const fail = state === 'fail' ? `<div class="note"><span class="err">${icon('warning-circle', 1)}</span><p class="f">Не вдалося надіслати. Відповіді збережено тут, спробуйте ще раз або скопіюйте їх і надішліть повідомленням.</p>${btn('secondary', 'Скопіювати відповіді', 'copy', '', 'copy')}</div>` : '';
   const show = (body, foot) => { panel.innerHTML = `<div class="inner"><button class="grip" aria-label="Пересунути вікно. Тягніть мишкою або натискайте стрілки" title="Вікно можна пересунути">${icon('dots-six')}${steps}</button><div class="body">${body}${fail}</div><div class="foot">${foot}</div></div>`; put(); };
   if (!i) return show(`<div class="col g8"><p class="t2">Наостанок</p><h1 class="h2">${esc(T.final || 'Дякуємо, лишилося надіслати')}</h1></div>${T.final ? `<label class="field"><span>Ваша думка <i>Необов’язково</i></span><textarea class="input" data-in="final" maxlength="1000" placeholder="Пишіть як є, одного речення досить">${esc(A.final)}</textarea></label>` : ''}<label class="field"><span>Як вас звати? <i>Необов’язково</i></span><input class="input" data-in="who" maxlength="60" value="${esc(A.who)}"></label>`,
-    `<button class="btn primary big" data-act="send" ${state === 'wait' ? 'disabled' : ''}>${state === 'wait' ? 'Надсилаємо…' : state === 'fail' ? 'Надіслати ще раз' : script || trial ? 'Надіслати' : 'Завершити'}</button>${btn('ghost big', 'Назад', 'back')}`);
+    `<button class="btn primary big" data-act="send" ${state === 'wait' ? 'disabled' : ''}>${state === 'wait' ? 'Надсилаємо…' : state === 'fail' ? 'Надіслати ще раз' : 'Надіслати'}</button>${btn('ghost big', 'Назад', 'back')}`);
   const x = cell(), head = (small, big) => `<div class="col g8"><p class="t2 text">${small}</p><h1 class="h2 text">${big}</h1></div>`;
   if (doing()) return show(head(`Завдання ${A.step + 1} з ${n}`, esc(i.title)), btn('primary big', 'Готово', 'done', 'yes') + btn('ghost big', 'Не виходить', 'done', 'no'));
   if (i.kind === 'task') {
@@ -104,14 +106,11 @@ const device = () => innerWidth <= 720 ? 'Телефон' : innerWidth <= 1100 &
 async function send() {
   if (state === 'wait') return;
   if (trial) { state = 'sent'; return draw(); }
-  if (script) {
-    state = 'wait'; draw();
-    const items = Object.fromEntries(Object.entries(A.items).map(([k, x]) => [k, { text: x.text, note: noteOf(x), done: x.done, ease: x.ease, sec: x.sec, pick: x.pick }]));
-    const r = await ask({ act: 'send', id: T.id, answer: { uid: A.uid, who: A.who, final: A.final, device: device(), items } });
-    if (!r.ok) { state = 'fail'; return draw(); }
-    keep.drop(slot('draft', T.id));
-  }
-  // without a table the answers stay here until the person copies them
+  state = 'wait'; draw();
+  const items = Object.fromEntries(Object.entries(A.items).map(([k, x]) => [k, { text: x.text, note: noteOf(x), done: x.done, ease: x.ease, sec: x.sec, pick: x.pick }]));
+  const r = await ask({ act: 'send', id: T.id, answer: { uid: A.uid, who: A.who, final: A.final, device: device(), items } });
+  if (!r.ok) { state = 'fail'; return draw(); }
+  keep.drop(slot('draft', T.id));
   state = 'sent'; keep.set(slot('sent', T.id), true); draw();
 }
 const inWords = () => [T.name + ': ' + T.title].concat(A.who ? ['Ім’я: ' + A.who] : [], T.items.map((i, k) => { const x = A.items[i.id] || { pick: [] }; return `${k + 1}. ${i.title}\n` + (i.kind === 'choice' ? x.pick.join(', ') : i.kind === 'scale' ? x.ease : i.kind === 'text' ? x.text : [`Вийшло: ${DONE[x.done] || ''}`, `Легкість: ${x.ease}`, `Час: ${Math.round(x.sec)} с`, x.text, noteOf(x)].filter(Boolean).join('\n')); }), A.final ? ['Наостанок: ' + A.final] : []).join('\n\n');
