@@ -1,4 +1,4 @@
-// ------------------------------------------------------------ Wink on one side, the task on the other: nobody leaves the page
+// ------------------------------------------------------------ Wink on the whole page, the task in a window over it: nobody leaves the page
 const EASE = [[1, 'Дуже важко', 'smiley-angry'], [2, 'Важко', 'smiley-sad'], [3, 'Так собі', 'smiley-meh'], [4, 'Легко', 'smiley'], [5, 'Дуже легко', 'smiley-wink']];
 // the same words as in «Досліди»: the results page counts them
 const WHY = { bad: ['Довгий пошук', 'Непомітна кнопка', 'Незрозумілі назви', 'Забагато всього', 'Забагато кроків', 'Щось не спрацювало'], good: ['Усе одразу видно', 'Зрозумілі назви', 'Мало кроків', 'Приємний вигляд'] };
@@ -46,12 +46,12 @@ const radio = (cls, l, on, act) => l.map(([v, n, ic]) => `<button class="${cls}"
 function draw() {
   const n = T.items.length, i = item(), tasks = T.items.filter(x => x.kind === 'task').length, root = $('#test'), panel = $('#panel');
   root.className = state === 'sent' || A.step < 0 ? 'alone' : doing() ? 'doing' : 'telling'; stage();
-  if (state === 'sent') return panel.innerHTML = `<div class="sheet"><span class="ok big">${icon('check-circle', 1)}</span><div class="col g12"><h1 class="h0">${trial ? 'Так виглядає кінець тесту' : script ? 'Дякуємо, відповіді надіслано' : 'Дякуємо, це все'}</h1><p class="lead t2">${trial ? 'Це був перегляд, тому відповіді не збережено.' : script ? 'Вони допоможуть зробити сайт зручнішим. Сторінку можна закрити.' : 'Скопіюйте відповіді й надішліть тому, хто дав вам посилання.'}</p></div>${script || trial ? '' : `<div>${btn('primary big', 'Скопіювати відповіді', 'copy', '', 'copy')}</div>`}</div>`;
+  if (state === 'sent') return (put(1), panel.innerHTML = `<div class="sheet"><span class="ok big">${icon('check-circle', 1)}</span><div class="col g12"><h1 class="h0">${trial ? 'Так виглядає кінець тесту' : script ? 'Дякуємо, відповіді надіслано' : 'Дякуємо, це все'}</h1><p class="lead t2">${trial ? 'Це був перегляд, тому відповіді не збережено.' : script ? 'Вони допоможуть зробити сайт зручнішим. Сторінку можна закрити.' : 'Скопіюйте відповіді й надішліть тому, хто дав вам посилання.'}</p></div>${script || trial ? '' : `<div>${btn('primary big', 'Скопіювати відповіді', 'copy', '', 'copy')}</div>`}</div>`);
   if (A.step < 0) return panel.innerHTML = `<div class="sheet"><div class="col g12"><h1 class="h0">${esc(T.title)}</h1><p class="lead t2 text">${esc(T.intro)}</p></div>
     <div class="col g12"><div>${btn('primary big', 'Почати', 'start')}</div><p class="t2 small">${tasks === n ? many(n, 'завдання', 'завдання', 'завдань') : many(n, 'крок', 'кроки', 'кроків')}, приблизно ${many(Math.max(2, Math.round(tasks * 1.5 + (n - tasks) / 2)), 'хвилина', 'хвилини', 'хвилин')}. Зберігаємо відповіді, час, тип пристрою і які екрани ви відкривали</p></div></div>`;
   const steps = `<div class="way" role="img" aria-label="Крок ${A.step + 1} з ${n + 1}">${Array.from({ length: n + 1 }, (_, k) => `<i class="${k <= A.step ? 'on' : ''}"></i>`).join('')}</div>`;
   const fail = state === 'fail' ? `<div class="note"><span class="err">${icon('warning-circle', 1)}</span><p class="f">Не вдалося надіслати. Відповіді збережено тут, спробуйте ще раз або скопіюйте їх і надішліть повідомленням.</p>${btn('secondary', 'Скопіювати відповіді', 'copy', '', 'copy')}</div>` : '';
-  const show = (body, foot) => panel.innerHTML = `<div class="inner"><div class="body">${steps}${body}${fail}</div><div class="foot">${foot}</div></div>`;
+  const show = (body, foot) => { panel.innerHTML = `<div class="inner"><button class="grip" aria-label="Пересунути вікно. Тягніть мишкою або натискайте стрілки" title="Вікно можна пересунути">${icon('dots-six')}${steps}</button><div class="body">${body}${fail}</div><div class="foot">${foot}</div></div>`; put(); };
   if (!i) return show(`<div class="col g8"><p class="t2">Наостанок</p><h1 class="h2">${esc(T.final || 'Дякуємо, лишилося надіслати')}</h1></div>${T.final ? `<label class="field"><span>Ваша думка <i>Необов’язково</i></span><textarea class="input" data-in="final" maxlength="1000" placeholder="Пишіть як є, одного речення досить">${esc(A.final)}</textarea></label>` : ''}<label class="field"><span>Як вас звати? <i>Необов’язково</i></span><input class="input" data-in="who" maxlength="60" value="${esc(A.who)}"></label>`,
     `<button class="btn primary big" data-act="send" ${state === 'wait' ? 'disabled' : ''}>${state === 'wait' ? 'Надсилаємо…' : state === 'fail' ? 'Надіслати ще раз' : script || trial ? 'Надіслати' : 'Завершити'}</button>${btn('ghost big', 'Назад', 'back')}`);
   const x = cell(), head = (small, big) => `<div class="col g8"><p class="t2 text">${small}</p><h1 class="h2 text">${big}</h1></div>`;
@@ -70,6 +70,29 @@ function draw() {
       : `<textarea class="input" data-in="text" maxlength="1000" aria-label="Відповідь" placeholder="Пишіть як є, коротко теж добре">${esc(x.text)}</textarea>`;
   show(head(`Питання ${A.step + 1} з ${n}`, esc(i.title)) + body, btn('primary big', 'Далі', 'next') + btn('ghost big', 'Назад', 'back'));
 }
+// ------------------------------------------------------------ the window with the task can be moved; it keeps to the nearer edges, so it grows inward and stays whole
+let place = keep.get('place', null);
+const GAP = 8, wide = () => innerWidth > 720;
+function put(off) {
+  const s = $('#panel').style; if (off || !wide() || !place) return s.cssText = '';
+  const p = $('#panel'), x = Math.max(GAP, Math.min(place.x, innerWidth - p.offsetWidth - GAP)), y = Math.max(GAP, Math.min(place.y, innerHeight - p.offsetHeight - GAP));
+  s.cssText = `${place.r ? 'left:auto;right' : 'right:auto;left'}:${x}px;${place.b ? 'top:auto;bottom' : 'bottom:auto;top'}:${y}px`;
+}
+function moveTo(left, top) {
+  const p = $('#panel'), w = innerWidth - p.offsetWidth, h = innerHeight - p.offsetHeight, x = Math.max(GAP, Math.min(left, w - GAP)), y = Math.max(GAP, Math.min(top, h - GAP)), r = x > w / 2, b = y > h / 2;
+  place = { r, b, x: r ? w - x : x, y: b ? h - y : y }; put();
+}
+let hold = null;
+$('#panel').addEventListener('pointerdown', e => {
+  if (!wide() || e.button || $('#test').className === 'alone') return;
+  const grip = e.target.closest('.grip'); if (!grip && (e.pointerType !== 'mouse' || e.target.closest('button, input, textarea, label, .body') && !(doing() && e.target.closest('.body')))) return;
+  const b = $('#panel').getBoundingClientRect(); hold = { x: e.clientX - b.left, y: e.clientY - b.top }; $('#panel').setPointerCapture(e.pointerId); $('#test').classList.add('drag'); if (!grip) e.preventDefault();
+});
+$('#panel').addEventListener('pointermove', e => { if (hold) moveTo(e.clientX - hold.x, e.clientY - hold.y); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('#panel').addEventListener(n, () => { if (!hold) return; hold = null; $('#test').classList.remove('drag'); keep.set('place', place); });
+$('#panel').addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !e.target.closest('.grip') || !wide()) return; e.preventDefault(); const b = $('#panel').getBoundingClientRect(); moveTo(b.left + d[0] * 24, b.top + d[1] * 24); keep.set('place', place); });
+addEventListener('resize', () => { if (T && A && !hold) put($('#test').className === 'alone'); });
+
 const change = f => { const b = $('#panel .body'), y = b ? b.scrollTop : 0; f(cell()); keepIt(); draw(); const c = $('#panel .body'); if (c) c.scrollTop = y; };
 const to = (step, part = 0) => { stamp(); A.step = step; A.part = part; state = ''; $('#toast').textContent = ''; keepIt(); draw(); tick(); if (doing() && screen) walk(screen); };
 const ready = () => {

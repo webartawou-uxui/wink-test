@@ -105,24 +105,28 @@ dialog { margin: auto; width: 440px; max-width: calc(100vw - 32px); border: 0; p
   .n5 { gap: 4px; } .n5 .tile { font-size: 12px; line-height: 16px; min-height: 104px; padding: 12px 2px; border-radius: 8px; justify-content: flex-start; } .n5 .tile svg { width: 36px; height: 36px; }
 }
 
-/* the test inside Wink: the site on the left, the task on the right; on narrow screens the task stands above */
+/* the test inside Wink: the site takes the whole page, the task is a small window over it; on phones the task stands above */
 html { scrollbar-gutter: auto; } [hidden] { display: none !important; }
 #test { height: 100vh; height: 100dvh; display: flex; position: relative; overflow: hidden; }
 #stage { flex: 1; min-width: 0; min-height: 0; background: #0a0a0a; } #stage iframe { width: 100%; height: 100%; border: 0; display: block; }
-#panel { flex: none; width: 344px; background: var(--card); border-left: 1px solid var(--border); }
-#test.alone #panel { width: 100%; background: none; border: 0; overflow: auto; display: flex; } .alone .sheet { margin: auto; } .ok.big svg { width: 40px; height: 40px; }
-.inner { height: 100%; display: flex; flex-direction: column; } .body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 24px; padding: 24px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.body .way { flex: none; max-width: none; } .foot { display: flex; flex-direction: column; gap: 8px; padding: 16px 24px 24px; } .doing .body { flex: 0 1 auto; } .doing .foot { padding-top: 0; }
+#test.alone #panel { width: 100%; overflow: auto; display: flex; } .alone .sheet { margin: auto; } .ok.big svg { width: 40px; height: 40px; }
+.inner { display: flex; flex-direction: column; min-height: 0; } .body { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 24px; padding: 8px 24px 24px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.grip { display: flex; align-items: center; gap: 12px; flex: none; width: 100%; padding: 16px 24px 12px; color: var(--t2); cursor: grab; touch-action: none; border-radius: 16px 16px 0 0; } .grip:hover { color: var(--t1); } .grip .way { max-width: none; } .grip:focus-visible { outline-offset: -4px; }
+.foot { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 0 24px 16px; }
 .faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .faces .tile { min-height: 56px; padding: 8px 0; border-radius: 8px; background: var(--inset); } .faces .tile[aria-checked=true] { background: var(--t1); }
 .said1 { font-weight: 600; color: var(--t1); } .body .note { flex-wrap: wrap; padding: 16px; } #panel .tag { background: none; } #panel .tag[aria-checked=true] { background: var(--t1); }
-#toast { right: 24px; bottom: auto; top: 24px; }
-@media (max-width: 1100px) {
-  #test { flex-direction: column-reverse; } #panel { width: 100%; border-left: 0; border-bottom: 1px solid var(--border); }
-  .doing .inner { flex-direction: row; align-items: center; } .doing .body { flex: 1; padding: 16px 24px; gap: 12px; } .doing .foot { flex-direction: row-reverse; padding: 16px 24px; } .doing .body .way { max-width: 240px; }
-  .telling #panel { position: absolute; inset: 0; z-index: 2; border: 0; background: var(--bg); } .telling .body, .telling .foot { width: 100%; max-width: 640px; margin: 0 auto; } .telling .foot { flex-direction: row-reverse; justify-content: space-between; }
+#toast { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: 24px; }
+@media (min-width: 721px) {
+  #test:not(.alone) #panel { position: absolute; right: 24px; bottom: 24px; width: 360px; max-height: calc(100% - 48px); display: flex; flex-direction: column; z-index: 2; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--decor), 0 16px 48px rgb(0 0 0 / .56); animation: pop .24s ease-out; }
+  .drag, .drag * { cursor: grabbing !important; user-select: none; } .drag iframe { pointer-events: none; }
 }
+@keyframes pop { from { opacity: 0; translate: 0 16px; } }
+@media (prefers-reduced-motion: reduce) { #panel { animation: none !important; } }
 @media (max-width: 720px) {
-  .doing .inner { flex-direction: column; align-items: stretch; } .doing .body { padding: 12px 16px 8px; gap: 8px; } .doing .body .way { max-width: none; } .doing .body .col { gap: 0; } .doing .body .t2 { font-size: 13px; line-height: 18px; } .doing .body .h2 { font-size: 16px; line-height: 22px; }
-  .doing .foot { padding: 0 16px 12px; } .doing .foot .btn { height: 40px; padding: 8px 16px; font-size: 14px; } .doing .foot .primary { flex: 1; }
-  .telling .body { padding: 16px; } .telling .foot { padding: 12px 16px 16px; } .telling .foot .primary { flex: 1; } .telling .foot .btn { padding: 12px 16px; } #toast { top: 16px; }
+  #test { flex-direction: column-reverse; } #panel { flex: none; width: 100%; background: var(--card); border-bottom: 1px solid var(--border); } #test.alone #panel { height: 100%; background: none; border: 0; }
+  .grip { padding: 12px 16px 0; cursor: default; touch-action: auto; pointer-events: none; } .grip svg { display: none; } .body { padding: 8px 16px; }
+  .doing .body { gap: 8px; } .doing .body .col { gap: 0; } .doing .body .t2 { font-size: 13px; line-height: 18px; } .doing .body .h2 { font-size: 16px; line-height: 22px; }
+  .foot { flex-direction: row-reverse; padding: 0 16px 12px; } .foot .primary { flex: 1; } .doing .foot .btn { height: 40px; padding: 8px 16px; font-size: 14px; }
+  .telling #panel { position: absolute; inset: 0; z-index: 2; border: 0; background: var(--bg); } .telling .inner { height: 100%; } .telling .body { flex: 1; padding: 16px; } .telling .foot { padding: 12px 16px 16px; justify-content: space-between; } .telling .foot .btn { padding: 12px 16px; }
+  #toast { left: 16px; right: 16px; transform: none; top: 16px; }
 }

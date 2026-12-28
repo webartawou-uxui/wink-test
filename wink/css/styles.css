@@ -366,3 +366,4 @@ button.row:hover > .thumb.shot, .strip button:hover .thumb { box-shadow: 0 0 0 1
 /* the tasks inside a project card */
 .taskline { position: relative; } .taskline::before { content: ""; position: absolute; inset: -6px -8px; border-radius: 8px; } .taskline:hover::before { background: var(--border); } .taskline > * { position: relative; }
 @media (max-width: 720px) { .card:has(> .acts) > .head { align-items: flex-start; } .card:has(> .acts) > .head .cut { white-space: normal; } }
+/* the window with the task lives in the lower right corner, so messages of Wink come from above */ @media (min-width: 721px) { #toast { right: auto; left: 50%; bottom: auto; top: 24px; transform: translateX(-50%); } }
